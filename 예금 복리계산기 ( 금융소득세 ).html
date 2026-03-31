@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>복리 계산기 (한국 금융소득세 적용)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #eeede8;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6a66;
+      --text-tertiary: #9d9c98;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.22);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1c;
+        --bg-secondary: #2a2a28;
+        --bg-tertiary: #333330;
+        --text-primary: #f0efea;
+        --text-secondary: #9d9c98;
+        --text-tertiary: #6b6a66;
+        --border: rgba(255,255,255,0.1);
+        --border-md: rgba(255,255,255,0.22);
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--bg-primary);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border);
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 500;
+      margin-bottom: 0.25rem;
+      color: var(--text-primary);
+    }
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 1.75rem;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 0.9rem;
+    }
+    .card-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .card-value {
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 1.5rem;
+    }
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .control-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+      min-width: 72px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: #185FA5;
+      cursor: pointer;
+    }
+    .control-value {
+      font-size: 14px;
+      font-weight: 500;
+      min-width: 72px;
+      text-align: right;
+    }
+
+    .tax-box {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .tax-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .tax-title {
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .tax-toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: #185FA5;
+    }
+    .tax-toggle-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .tax-detail {
+      border-top: 0.5px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tax-radios {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .tax-radios label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    input[type="radio"] { accent-color: #185FA5; cursor: pointer; }
+    .bracket-row {
+      display: none;
+      align-items: center;
+      gap: 12px;
+    }
+    .bracket-row label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      min-width: 90px;
+    }
+    select {
+      font-size: 13px;
+      padding: 4px 8px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .tax-note {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .legend-line {
+      width: 24px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .legend-dashed {
+      width: 24px;
+      border-top: 2px dashed #888780;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      margin-bottom: 1.5rem;
+    }
+
+    .table-section {
+      border-top: 0.5px solid var(--border);
+      padding-top: 1rem;
+    }
+    .table-title {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      font-size: 12px;
+      border-collapse: collapse;
+    }
+    th {
+      padding: 6px 8px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-secondary);
+    }
+    th:first-child { text-align: left; }
+    th:not(:first-child) { text-align: right; }
+    td { padding: 5px 8px; border-top: 0.5px solid var(--border); }
+    td:first-child { color: var(--text-secondary); }
+    td:not(:first-child) { text-align: right; }
+    td:last-child { font-weight: 500; }
+
+    footer {
+      margin-top: 1.5rem;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      text-align: center;
+    }
+
+    @media (max-width: 540px) {
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .container { padding: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>복리 계산기</h1>
+  <p class="subtitle">한국 예금 기준 · 금융소득세 적용 가능</p>
+
+  <div class="cards">
+    <div class="card">
+      <p class="card-label">원금</p>
+      <p class="card-value" id="card-principal">100억</p>
+    </div>
+    <div class="card">
+      <p class="card-label">최종 금액</p>
+      <p class="card-value" id="card-final">-</p>
+    </div>
+    <div class="card">
+      <p class="card-label">총 수익</p>
+      <p class="card-value" id="card-gain">-</p>
+    </div>
+    <div class="card">
+      <p class="card-label">총 납부 세금</p>
+      <p class="card-value" id="card-tax">-</p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="control-row">
+      <span class="control-label">원금</span>
+      <input type="range" id="principal" min="10" max="400" step="10" value="100" />
+      <span class="control-value" id="principal-out">100억</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">연 이율</span>
+      <input type="range" id="rate" min="1" max="10" step="0.1" value="3.5" />
+      <span class="control-value" id="rate-out">3.5%</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">기간</span>
+      <input type="range" id="years" min="1" max="40" step="1" value="20" />
+      <span class="control-value" id="years-out">20년</span>
+    </div>
+  </div>
+
+  <div class="tax-box">
+    <div class="tax-header">
+      <span class="tax-title">금융소득세 적용</span>
+      <label class="tax-toggle-wrap">
+        <input type="checkbox" id="tax-toggle" checked />
+        <span class="tax-toggle-label" id="tax-toggle-label">켜짐</span>
+      </label>
+    </div>
+    <div class="tax-detail" id="tax-detail">
+      <div class="tax-radios">
+        <label>
+          <input type="radio" name="taxmode" value="withholding" id="tax-withholding" checked />
+          원천징수 (15.4%)
+        </label>
+        <label>
+          <input type="radio" name="taxmode" value="comprehensive" id="tax-comprehensive" />
+          종합과세 (금융소득 2천만원 초과)
+        </label>
+      </div>
+      <div class="bracket-row" id="bracket-row">
+        <label>소득세율 구간</label>
+        <select id="tax-bracket">
+          <option value="0.38">38% (5억~10억)</option>
+          <option value="0.40">40% (10억 초과)</option>
+          <option value="0.45">45% (10억 초과, 지방세 포함)</option>
+        </select>
+      </div>
+      <p class="tax-note" id="tax-note">원천징수: 이자소득의 14% + 지방소득세 1.4% = 15.4%</p>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item">
+      <span class="legend-line" style="background:#185FA5;"></span> 세후 복리
+    </div>
+    <div class="legend-item">
+      <span class="legend-line" style="background:#3B6D11;"></span> 세전 복리
+    </div>
+    <div class="legend-item">
+      <span class="legend-dashed"></span> 단리
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="chart"></canvas>
+  </div>
+
+  <div class="table-section">
+    <p class="table-title">연도별 상세</p>
+    <div class="table-wrap">
+      <table id="detail-table"></table>
+    </div>
+  </div>
+
+  <footer>이자에 이자가 붙는 복리의 힘 &nbsp;·&nbsp; A = P × (1 + r)ⁿ</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+  const fmtEok = (n) => {
+    const eok = n / 100000000;
+    if (Math.abs(eok) >= 1000) return (eok / 1000).toFixed(1) + '조';
+    if (Math.abs(eok) >= 100) return Math.round(eok) + '억';
+    return eok.toFixed(1) + '억';
+  };
+  const fmtFull = (n) => {
+    const eok = n / 100000000;
+    if (Math.abs(eok) >= 1000) return (eok / 1000).toFixed(2) + '조';
+    if (Math.abs(eok) >= 1) return eok.toFixed(2) + '억';
+    return Math.round(n).toLocaleString('ko-KR') + '원';
+  };
+
+  let myChart;
+
+  function compute() {
+    const P = parseInt(document.getElementById('principal').value) * 100000000;
+    const r = parseFloat(document.getElementById('rate').value) / 100;
+    const n = parseInt(document.getElementById('years').value);
+    const taxOn = document.getElementById('tax-toggle').checked;
+    const mode = taxOn ? document.querySelector('input[name="taxmode"]:checked').value : 'none';
+    const taxRate = mode === 'comprehensive'
+      ? parseFloat(document.getElementById('tax-bracket').value)
+      : 0.154;
+
+    document.getElementById('principal-out').textContent = parseInt(document.getElementById('principal').value) + '억';
+    document.getElementById('rate-out').textContent = (r * 100).toFixed(1) + '%';
+    document.getElementById('years-out').textContent = n + '년';
+    document.getElementById('card-principal').textContent = parseInt(document.getElementById('principal').value) + '억';
+    document.getElementById('tax-toggle-label').textContent = taxOn ? '켜짐' : '꺼짐';
+
+    const compoundPre = [], compoundPost = [], simple = [], labels = [];
+    let balancePost = P, totalTax = 0;
+    const rows = [];
+
+    for (let i = 0; i <= n; i++) {
+      labels.push(i === 0 ? '시작' : i + '년');
+      compoundPre.push(P * Math.pow(1 + r, i));
+      simple.push(P * (1 + r * i));
+      compoundPost.push(balancePost);
+      if (i < n) {
+        const interest = balancePost * r;
+        let tax = 0;
+        if (taxOn) {
+          if (mode === 'withholding') {
+            tax = interest * 0.154;
+          } else {
+            const threshold = 20000000;
+            tax = interest <= threshold
+              ? interest * 0.154
+              : threshold * 0.154 + (interest - threshold) * taxRate;
+          }
+        }
+        totalTax += tax;
+        balancePost = balancePost + interest - tax;
+        rows.push({ year: i + 1, interest, tax, balance: balancePost });
+      }
+    }
+
+    const finalVal = taxOn ? compoundPost[n] : compoundPre[n];
+    document.getElementById('card-final').textContent = fmtEok(finalVal);
+    document.getElementById('card-gain').textContent = '+' + fmtEok(finalVal - P);
+    document.getElementById('card-tax').textContent = taxOn ? fmtEok(totalTax) : '-';
+
+    const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const textColor = isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)';
+    const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+
+    if (myChart) myChart.destroy();
+    myChart = new Chart(document.getElementById('chart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: '세후 복리', data: compoundPost, borderColor: '#185FA5', backgroundColor: 'rgba(24,95,165,0.07)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2.5 },
+          { label: '세전 복리', data: compoundPre, borderColor: '#3B6D11', backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 0, borderWidth: 1.5 },
+          { label: '단리', data: simple, borderColor: '#888780', borderDash: [5, 4], fill: false, tension: 0, pointRadius: 0, borderWidth: 1.5 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (ctx) => ' ' + ctx.dataset.label + ': ' + fmtFull(ctx.parsed.y) } }
+        },
+        scales: {
+          x: { ticks: { color: textColor, maxTicksLimit: 8, autoSkip: true, font: { size: 11 } }, grid: { color: gridColor } },
+          y: { ticks: { color: textColor, font: { size: 11 }, callback: (v) => fmtEok(v) }, grid: { color: gridColor } }
+        }
+      }
+    });
+
+    const step = Math.max(1, Math.floor(n / 10));
+    const tableRows = rows.filter((_, i) => i % step === 0 || i === rows.length - 1);
+    let html = `<tr>
+      <th>연도</th><th>이자</th><th>세금</th><th>잔액</th>
+    </tr>`;
+    tableRows.forEach(row => {
+      html += `<tr>
+        <td>${row.year}년</td>
+        <td>${fmtFull(row.interest)}</td>
+        <td>${taxOn ? fmtFull(row.tax) : '-'}</td>
+        <td>${fmtFull(row.balance)}</td>
+      </tr>`;
+    });
+    document.getElementById('detail-table').innerHTML = html;
+  }
+
+  document.getElementById('tax-toggle').addEventListener('change', () => {
+    document.getElementById('tax-detail').style.opacity = document.getElementById('tax-toggle').checked ? '1' : '0.4';
+    compute();
+  });
+  document.querySelectorAll('input[name="taxmode"]').forEach(el => {
+    el.addEventListener('change', () => {
+      const isComp = document.getElementById('tax-comprehensive').checked;
+      document.getElementById('bracket-row').style.display = isComp ? 'flex' : 'none';
+      document.getElementById('tax-note').textContent = isComp
+        ? '종합과세: 금융소득 2천만원까지는 15.4%, 초과분은 선택한 세율로 과세됩니다.'
+        : '원천징수: 이자소득의 14% + 지방소득세 1.4% = 15.4%';
+      compute();
+    });
+  });
+  document.getElementById('tax-bracket').addEventListener('change', compute);
+  ['principal', 'rate', 'years'].forEach(id => document.getElementById(id).addEventListener('input', compute));
+
+  compute();
+</script>
+</body>
+</html>

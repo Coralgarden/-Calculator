@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>복리 계산기</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg0: #f7f6f2;
+  --bg1: #ffffff;
+  --bg2: #f0efe9;
+  --bg3: #e8e7e0;
+  --text1: #1a1a17;
+  --text2: #6b6a63;
+  --text3: #9d9c94;
+  --border: rgba(0,0,0,0.10);
+  --border-md: rgba(0,0,0,0.18);
+  --blue: #185FA5;
+  --blue-bg: rgba(24,95,165,0.07);
+  --green: #3B6D11;
+  --teal: #1D9E75;
+  --red: #A32D2D;
+  --red-bg: rgba(226,75,74,0.05);
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg0: #161614;
+    --bg1: #1e1e1b;
+    --bg2: #252522;
+    --bg3: #2e2e2a;
+    --text1: #f0efe8;
+    --text2: #9d9c94;
+    --text3: #6b6a63;
+    --border: rgba(255,255,255,0.08);
+    --border-md: rgba(255,255,255,0.16);
+  }
+}
+
+body {
+  font-family: 'Pretendard', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg0);
+  color: var(--text1);
+  min-height: 100vh;
+  padding: 2rem 1rem 4rem;
+  line-height: 1.6;
+}
+
+.wrap {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+header {
+  margin-bottom: 2rem;
+}
+header h1 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+}
+header p {
+  font-size: 14px;
+  color: var(--text2);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 2rem;
+}
+.card {
+  background: var(--bg1);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.card-label { font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+.card-value { font-size: 20px; font-weight: 600; letter-spacing: -0.5px; }
+
+.panel {
+  background: var(--bg1);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+.panel-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--text1);
+}
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0;
+}
+.panel-header .panel-title { margin-bottom: 0; }
+
+.divider {
+  border: none;
+  border-top: 0.5px solid var(--border);
+  margin: 12px 0;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.control-row:last-child { margin-bottom: 0; }
+.control-label {
+  font-size: 13px;
+  color: var(--text2);
+  min-width: 80px;
+}
+input[type="range"] {
+  flex: 1;
+  accent-color: var(--blue);
+  cursor: pointer;
+  height: 4px;
+}
+.control-value {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 80px;
+  text-align: right;
+}
+
+.toggle-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.toggle-label { font-size: 13px; color: var(--text2); }
+
+.btn {
+  font-size: 13px;
+  padding: 5px 14px;
+  border: 0.5px solid var(--border-md);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text1);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn:hover { background: var(--bg2); }
+
+.btn-sm {
+  font-size: 12px;
+  padding: 3px 10px;
+  border: 0.5px solid var(--border-md);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-sm:hover { background: var(--bg2); }
+
+.sale-list { display: flex; flex-direction: column; gap: 10px; }
+.sale-empty { font-size: 13px; color: var(--text3); padding: 4px 0; }
+
+.sale-item {
+  background: var(--bg2);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.9rem 1rem;
+}
+.sale-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.sale-item-title { font-size: 13px; font-weight: 600; color: var(--text2); }
+
+.sale-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.sale-control-label { font-size: 12px; color: var(--text2); min-width: 64px; }
+.sale-control-value { font-size: 12px; font-weight: 600; min-width: 44px; text-align: right; }
+
+.radio-group { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+.radio-group label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text2);
+  cursor: pointer;
+}
+input[type="radio"] { accent-color: var(--blue); cursor: pointer; }
+
+.sale-result {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--border);
+}
+.sale-result-item p:first-child { font-size: 11px; color: var(--text3); margin-bottom: 2px; }
+.sale-result-item p:last-child { font-size: 13px; font-weight: 600; }
+
+.hint { font-size: 12px; color: var(--text3); margin-top: 10px; }
+
+.legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text2);
+}
+.leg-line { width: 22px; height: 3px; border-radius: 2px; display: inline-block; }
+
+.chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  margin-bottom: 1.5rem;
+}
+
+.table-section { margin-top: 1rem; }
+.table-title { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 8px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; font-size: 12px; border-collapse: collapse; }
+th {
+  padding: 7px 10px;
+  font-weight: 600;
+  color: var(--text2);
+  background: var(--bg2);
+  border-bottom: 0.5px solid var(--border);
+}
+th:first-child { text-align: left; border-radius: var(--radius-sm) 0 0 0; }
+th:last-child { border-radius: 0 var(--radius-sm) 0 0; }
+th:not(:first-child) { text-align: right; }
+td { padding: 6px 10px; border-bottom: 0.5px solid var(--border); }
+td:first-child { color: var(--text2); }
+td:not(:first-child) { text-align: right; }
+td:last-child { font-weight: 600; }
+
+.sale-row { background: var(--red-bg); }
+.sale-td { color: var(--red) !important; }
+
+footer {
+  margin-top: 2rem;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text3);
+}
+
+@media (max-width: 560px) {
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .card-value { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>복리 계산기</h1>
+    <p>분기 추가입금 · 중간 매도(양도소득세) · 복리 운용</p>
+  </header>
+
+  <div class="cards">
+    <div class="card">
+      <p class="card-label">초기 자금</p>
+      <p class="card-value" id="card-principal">10억</p>
+    </div>
+    <div class="card">
+      <p class="card-label">총 납입금</p>
+      <p class="card-value" id="card-paid">-</p>
+    </div>
+    <div class="card">
+      <p class="card-label">최종 잔액</p>
+      <p class="card-value" id="card-final">-</p>
+    </div>
+    <div class="card">
+      <p class="card-label">총 매도 수령액</p>
+      <p class="card-value" id="card-sale-net">-</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p class="panel-title">기본 설정</p>
+    <div class="control-row">
+      <span class="control-label">초기 자금</span>
+      <input type="range" id="principal" min="5" max="30" step="1" value="10" />
+      <span class="control-value" id="principal-out">10억</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">연 이율</span>
+      <input type="range" id="rate" min="1" max="10" step="0.1" value="3.5" />
+      <span class="control-value" id="rate-out">3.5%</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">기간</span>
+      <input type="range" id="years" min="1" max="40" step="1" value="20" />
+      <span class="control-value" id="years-out">20년</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <p class="panel-title">3개월마다 추가 입금</p>
+      <label class="toggle-wrap">
+        <input type="checkbox" id="deposit-toggle" checked />
+        <span class="toggle-label" id="deposit-label">켜짐</span>
+      </label>
+    </div>
+    <hr class="divider" />
+    <div id="deposit-detail">
+      <div class="control-row" style="margin-bottom:0;">
+        <span class="control-label">분기 입금액</span>
+        <input type="range" id="deposit" min="2000" max="5000" step="100" value="3000" />
+        <span class="control-value" id="deposit-out">3,000만원</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <p class="panel-title">매도 이벤트</p>
+      <button class="btn" onclick="addSale()">+ 추가</button>
+    </div>
+    <hr class="divider" />
+    <div class="sale-list" id="sale-list">
+      <p class="sale-empty">매도 이벤트 없음. + 추가 버튼으로 추가하세요.</p>
+    </div>
+    <p class="hint">양도차익 = 매도금액 - 취득원가(납입금 비례 배분). 매도 후 잔액은 계속 복리 운용됩니다.</p>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item">
+      <span class="leg-line" style="background:#185FA5;"></span> 운용 잔액
+    </div>
+    <div class="legend-item">
+      <span class="leg-line" style="border-top:2px dashed #3B6D11;height:0;background:none;"></span> 추가입금 없을 때
+    </div>
+    <div class="legend-item">
+      <span class="leg-line" style="border-top:2px dashed #1D9E75;height:0;background:none;"></span> 총 납입금
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="chart"></canvas>
+  </div>
+
+  <div class="table-section">
+    <p class="table-title">연도별 상세</p>
+    <div class="table-wrap">
+      <table id="detail-table"></table>
+    </div>
+  </div>
+
+  <footer>A = P × (1 + r)ⁿ &nbsp;·&nbsp; 복리의 힘</footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const fmtE = n => {
+  const e = n / 1e8;
+  if (Math.abs(e) >= 1000) return (e/1000).toFixed(1) + '조';
+  if (Math.abs(e) >= 100) return Math.round(e) + '억';
+  if (Math.abs(e) >= 1) return e.toFixed(2) + '억';
+  return Math.round(n/1e4).toLocaleString() + '만';
+};
+const fmtF = n => {
+  const e = n / 1e8;
+  if (Math.abs(e) >= 1000) return (e/1000).toFixed(2) + '조';
+  if (Math.abs(e) >= 1) return e.toFixed(2) + '억';
+  return Math.round(n/1e4).toLocaleString() + '만원';
+};
+
+let myChart;
+let sales = [];
+let saleIdCounter = 0;
+
+function getYears() { return parseInt(document.getElementById('years').value); }
+
+function addSale() {
+  const n = getYears();
+  const id = saleIdCounter++;
+  sales.push({ id, year: Math.min(5, n - 1), pct: 30, taxRate: 22 });
+  renderSaleList();
+  compute();
+}
+
+function removeSale(id) {
+  sales = sales.filter(s => s.id !== id);
+  renderSaleList();
+  compute();
+}
+
+function renderSaleList() {
+  const n = getYears();
+  const el = document.getElementById('sale-list');
+  if (sales.length === 0) {
+    el.innerHTML = '<p class="sale-empty">매도 이벤트 없음. + 추가 버튼으로 추가하세요.</p>';
+    return;
+  }
+  el.innerHTML = sales.map((s, i) => {
+    const yr = Math.min(s.year, n - 1);
+    return `
+    <div class="sale-item">
+      <div class="sale-item-header">
+        <span class="sale-item-title">매도 ${i + 1}</span>
+        <button class="btn-sm" onclick="removeSale(${s.id})">삭제</button>
+      </div>
+      <div class="sale-control">
+        <span class="sale-control-label">매도 시점</span>
+        <input type="range" min="1" max="${n - 1}" step="1" value="${yr}"
+          oninput="sales[${i}].year=parseInt(this.value);this.nextElementSibling.textContent=this.value+'년차';compute();"
+          style="flex:1;accent-color:#185FA5;cursor:pointer;" />
+        <span class="sale-control-value">${yr}년차</span>
+      </div>
+      <div class="sale-control">
+        <span class="sale-control-label">매도 비율</span>
+        <input type="range" min="10" max="100" step="10" value="${s.pct}"
+          oninput="sales[${i}].pct=parseInt(this.value);this.nextElementSibling.textContent=this.value+'%';compute();"
+          style="flex:1;accent-color:#185FA5;cursor:pointer;" />
+        <span class="sale-control-value">${s.pct}%</span>
+      </div>
+      <div class="radio-group">
+        <label>
+          <input type="radio" name="tax_${s.id}" value="22" ${s.taxRate === 22 ? 'checked' : ''}
+            onchange="sales[${i}].taxRate=22;compute();" />
+          기본세율 22% (지방세 포함)
+        </label>
+        <label>
+          <input type="radio" name="tax_${s.id}" value="27.5" ${s.taxRate === 27.5 ? 'checked' : ''}
+            onchange="sales[${i}].taxRate=27.5;compute();" />
+          대주주 27.5%
+        </label>
+      </div>
+      <div class="sale-result">
+        <div class="sale-result-item">
+          <p>매도금액</p>
+          <p id="sr-amt-${s.id}">-</p>
+        </div>
+        <div class="sale-result-item">
+          <p>양도소득세</p>
+          <p id="sr-tax-${s.id}">-</p>
+        </div>
+        <div class="sale-result-item">
+          <p>세후 수령액</p>
+          <p id="sr-net-${s.id}">-</p>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function compute() {
+  const P = parseInt(document.getElementById('principal').value) * 1e8;
+  const annualRate = parseFloat(document.getElementById('rate').value) / 100;
+  const n = getYears();
+  const depOn = document.getElementById('deposit-toggle').checked;
+  const depAmt = parseInt(document.getElementById('deposit').value) * 1e4;
+
+  document.getElementById('principal-out').textContent = document.getElementById('principal').value + '억';
+  document.getElementById('rate-out').textContent = (annualRate * 100).toFixed(1) + '%';
+  document.getElementById('years-out').textContent = n + '년';
+  document.getElementById('deposit-out').textContent = parseInt(document.getElementById('deposit').value).toLocaleString() + '만원';
+  document.getElementById('card-principal').textContent = document.getElementById('principal').value + '억';
+
+  const saleMap = {};
+  sales.forEach(s => {
+    const yr = Math.min(s.year, n - 1);
+    if (!saleMap[yr]) saleMap[yr] = [];
+    saleMap[yr].push(s);
+  });
+
+  const quarterRate = Math.pow(1 + annualRate, 0.25) - 1;
+  const quarters = n * 4;
+
+  const balArr = [], noDepArr = [], paidArr = [], labels = [];
+  let bal = P, balNoDep = P, cumPaid = P, cumCost = P;
+  let totalSaleNet = 0;
+  const saleResults = {};
+  const rows = [];
+
+  for (let q = 0; q <= quarters; q++) {
+    const yr = q / 4;
+    if (q % 4 === 0) {
+      labels.push(yr === 0 ? '시작' : yr + '년');
+      balArr.push(bal);
+      noDepArr.push(balNoDep);
+      paidArr.push(cumPaid);
+    }
+
+    if (q < quarters) {
+      bal = bal * (1 + quarterRate);
+      balNoDep = balNoDep * (1 + quarterRate);
+
+      if (depOn) {
+        bal += depAmt;
+        cumPaid += depAmt;
+        cumCost += depAmt;
+      }
+
+      if ((q + 1) % 4 === 0) {
+        const yearEnd = (q + 1) / 4;
+        let yearSales = [];
+        if (saleMap[yearEnd]) {
+          saleMap[yearEnd].forEach(s => {
+            const sellAmt = bal * (s.pct / 100);
+            const costBasis = cumCost * (s.pct / 100);
+            const gain = Math.max(0, sellAmt - costBasis);
+            const tax = gain * (s.taxRate / 100);
+            const net = sellAmt - tax;
+            totalSaleNet += net;
+            bal -= sellAmt;
+            cumCost *= (1 - s.pct / 100);
+            saleResults[s.id] = { amt: sellAmt, tax, net };
+            yearSales.push({ pct: s.pct, amt: sellAmt, tax, net });
+          });
+        }
+        rows.push({ year: yearEnd, deposit: depOn ? depAmt * 4 : 0, sales: yearSales, balance: bal });
+      }
+    }
+  }
+
+  sales.forEach(s => {
+    const r = saleResults[s.id];
+    if (r) {
+      const ae = document.getElementById('sr-amt-' + s.id);
+      const te = document.getElementById('sr-tax-' + s.id);
+      const ne = document.getElementById('sr-net-' + s.id);
+      if (ae) ae.textContent = fmtF(r.amt);
+      if (te) te.textContent = fmtF(r.tax);
+      if (ne) ne.textContent = fmtF(r.net);
+    }
+  });
+
+  const finalBal = balArr[balArr.length - 1];
+  const finalPaid = paidArr[paidArr.length - 1];
+  document.getElementById('card-paid').textContent = fmtE(finalPaid);
+  document.getElementById('card-final').textContent = fmtE(finalBal);
+  document.getElementById('card-sale-net').textContent = totalSaleNet > 0 ? fmtE(totalSaleNet) : '-';
+
+  const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const tc = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.38)';
+  const gc = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+
+  if (myChart) myChart.destroy();
+  myChart = new Chart(document.getElementById('chart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: '운용 잔액', data: balArr, borderColor: '#185FA5', backgroundColor: 'rgba(24,95,165,0.08)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2.5 },
+        { label: '추가입금 없을 때', data: noDepArr, borderColor: '#3B6D11', borderDash: [5, 4], fill: false, tension: 0.3, pointRadius: 0, borderWidth: 1.5 },
+        { label: '총 납입금', data: paidArr, borderColor: '#1D9E75', borderDash: [3, 3], fill: false, tension: 0, pointRadius: 0, borderWidth: 1.5 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmtF(ctx.parsed.y) } }
+      },
+      scales: {
+        x: { ticks: { color: tc, maxTicksLimit: 8, autoSkip: true, font: { size: 11 } }, grid: { color: gc } },
+        y: { ticks: { color: tc, font: { size: 11 }, callback: v => fmtE(v) }, grid: { color: gc } }
+      }
+    }
+  });
+
+  const step = Math.max(1, Math.floor(n / 10));
+  const tableRows = rows.filter((_, i) => i % step === 0 || i === rows.length - 1);
+  let html = `<tr>
+    <th>연도</th>
+    <th>추가 입금</th>
+    <th>매도 내역</th>
+    <th>잔액</th>
+  </tr>`;
+  tableRows.forEach(r => {
+    const hasSale = r.sales.length > 0;
+    const saleStr = hasSale
+      ? r.sales.map(s => `${s.pct}% 매도 → 세후 ${fmtF(s.net)}`).join('<br>')
+      : '-';
+    html += `<tr class="${hasSale ? 'sale-row' : ''}">
+      <td>${r.year}년${hasSale ? ' ★' : ''}</td>
+      <td>${depOn ? fmtF(r.deposit) : '-'}</td>
+      <td class="${hasSale ? 'sale-td' : ''}">${saleStr}</td>
+      <td>${fmtF(r.balance)}</td>
+    </tr>`;
+  });
+  document.getElementById('detail-table').innerHTML = html;
+}
+
+document.getElementById('deposit-toggle').addEventListener('change', () => {
+  const on = document.getElementById('deposit-toggle').checked;
+  document.getElementById('deposit-label').textContent = on ? '켜짐' : '꺼짐';
+  document.getElementById('deposit-detail').style.opacity = on ? '1' : '0.4';
+  document.getElementById('deposit-detail').style.pointerEvents = on ? 'auto' : 'none';
+  compute();
+});
+
+document.getElementById('years').addEventListener('input', () => {
+  renderSaleList();
+  compute();
+});
+
+['principal', 'rate', 'deposit'].forEach(id => {
+  document.getElementById(id).addEventListener('input', compute);
+});
+
+renderSaleList();
+compute();
+</script>
+</body>
+</html>
